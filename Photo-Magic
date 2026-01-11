@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Magic Studio | Professional Photo Editor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #6366f1; --secondary: #a855f7; --dark: #0f172a; }
+        * { box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { 
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            color: white; margin: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px);
+            padding: 40px; border-radius: 24px; border: 1px solid rgba(255,255,255,0.1);
+            width: 100%; max-width: 550px; text-align: center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+        }
+        h1 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(to right, #818cf8, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        p { color: #94a3b8; font-size: 0.9rem; margin-bottom: 30px; }
+        
+        /* Custom File Upload */
+        .upload-area {
+            border: 2px dashed rgba(255,255,255,0.2); padding: 20px; border-radius: 15px;
+            margin-bottom: 25px; transition: 0.3s; cursor: pointer;
+        }
+        .upload-area:hover { border-color: var(--primary); background: rgba(99, 102, 241, 0.05); }
+        
+        /* Buttons */
+        .grid-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        button {
+            padding: 12px; border: none; border-radius: 12px; cursor: pointer;
+            font-weight: 600; font-size: 14px; transition: 0.3s;
+            background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.1);
+        }
+        button:hover { background: var(--primary); transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.4); }
+        button.active { background: var(--primary); }
+
+        /* Preview Image */
+        .preview-box { margin-top: 30px; position: relative; display: none; }
+        img { width: 100%; border-radius: 15px; border: 2px solid rgba(255,255,255,0.1); }
+        
+        .loader { display: none; margin: 20px auto; width: 30px; height: 30px; border: 3px solid #f3f3f3; border-top: 3px solid var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .download-link {
+            display: inline-block; margin-top: 20px; padding: 10px 25px;
+            background: #22c55e; color: white; text-decoration: none;
+            border-radius: 50px; font-weight: 600; font-size: 14px; transition: 0.3s;
+        }
+        .download-link:hover { background: #16a34a; transform: scale(1.05); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>✨ AI Magic Studio</h1>
+    <p>Upload karein aur professional AI editing ka maza lein</p>
+
+    <div class="upload-area" onclick="document.getElementById('inp').click()">
+        <span id="file-status">📁 Photo Select Karein</span>
+        <input type="file" id="inp" hidden accept="image/*">
+    </div>
+
+    <div class="grid-buttons">
+        <button onclick="applyEffect('enhance')">🪄 Auto Enhance</button>
+        <button onclick="applyEffect('bg-remove')">✂️ Remove BG</button>
+        <button onclick="applyEffect('colorize')">🎨 B&W to Color</button>
+        <button onclick="applyEffect('cartoon')">🎭 Cartoon AI</button>
+    </div>
+
+    <div class="loader" id="loader"></div>
+
+    <div class="preview-box" id="p-box">
+        <img id="out-img" src="">
+        <br>
+        <a id="dl" href="#" download class="download-link">⬇️ Download Result</a>
+    </div>
+</div>
+
+<script>
+    // --- APNI DETAILS YAHAN BHAREIN ---
+    const CLOUD_NAME = "roshankusta02"; 
+    const PRESET = "magic_preset"; 
+    // ---------------------------------
+
+    let originalUrl = "";
+
+    document.getElementById('inp').onchange = async (e) => {
+        const file = e.target.files[0];
+        if(!file) return;
+
+        document.getElementById('file-status').innerText = "Uploading... ⏳";
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('upload_preset', PRESET);
+
+        try {
+            const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
+                method: 'POST', body: fd
+            });
+            const data = await res.json();
+            if(data.secure_url) {
+                originalUrl = data.secure_url;
+                document.getElementById('file-status').innerText = "✅ Uploaded: " + file.name;
+            } else {
+                alert("Upload failed: " + data.error.message);
+            }
+        } catch(err) { alert("Network Error!"); }
+    };
+
+    function applyEffect(type) {
+        if(!originalUrl) return alert("Pehle photo upload karein!");
+        
+        document.getElementById('loader').style.display = "block";
+        document.getElementById('p-box').style.display = "none";
+
+        let effect = "";
+        if(type === 'enhance') effect = "e_enhance,q_auto";
+        if(type === 'bg-remove') effect = "e_background_removal";
+        if(type === 'colorize') effect = "e_colorize";
+        if(type === 'cartoon') effect = "e_cartoonify";
+
+        const newUrl = originalUrl.replace('/upload/', `/upload/${effect}/`);
+        
+        const img = document.getElementById('out-img');
+        img.src = newUrl;
+        img.onload = () => {
+            document.getElementById('loader').style.display = "none";
+            document.getElementById('p-box').style.display = "block";
+            document.getElementById('dl').href = newUrl;
+        };
+    }
+</script>
+
+</body>
+</html>
